@@ -1,0 +1,27 @@
+# Core dependencies
+fastapi==0.109.0
+uvicorn[standard]==0.27.0
+pydantic==2.5.3
+python-multipart==0.0.6
+
+# vLLM and dependencies
+# vllm==0.6.2  # Installed separately in Dockerfile
+torch==2.1.2
+transformers==4.38.1
+accelerate==0.27.0
+bitsandbytes==0.42.0
+
+# Image processing
+Pillow==10.2.0
+httpx==0.26.0
+aiofiles==23.2.1
+
+# Optional: Better image captioning models
+# Install these for Florence-2 or BLIP support
+timm==0.9.12
+einops==0.7.0
+
+# Utilities
+python-dotenv==1.0.0
+
+

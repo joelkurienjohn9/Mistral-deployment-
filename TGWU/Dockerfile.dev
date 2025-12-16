@@ -1,0 +1,31 @@
+# ============================================
+# FAST Development Dockerfile
+# Uses pre-built vLLM image, just adds custom code
+# ============================================
+FROM vllm/vllm-openai:latest
+
+WORKDIR /workspace
+
+# Install additional dependencies for our extensions
+RUN pip3 install --no-cache-dir \
+    httpx==0.26.0 \
+    aiofiles==23.2.1 \
+    python-dotenv==1.0.0 \
+    Pillow
+
+# Copy application code
+COPY vllm_server.py .
+COPY function_calling.py .
+COPY image_caption.py .
+
+# Expose port
+EXPOSE 8000
+
+# Health check
+HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=3 \
+    CMD curl -f http://localhost:8000/health || exit 1
+
+# Override the vLLM entrypoint to run our custom server
+ENTRYPOINT []
+CMD ["python3", "/workspace/vllm_server.py"]
+

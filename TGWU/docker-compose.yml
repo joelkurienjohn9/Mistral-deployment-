@@ -1,0 +1,71 @@
+version: '3.8'
+
+services:
+  # === 1. vLLM Inference Server (Unchanged) ===
+  vllm:
+    image: vllm/vllm-openai:latest
+    container_name: vllm
+    ports: ["8000:8000"]
+    volumes:
+      # Assuming '../models' points to the directory containing your model
+      - ../models:/models 
+      - vllm_cache:/root/.cache/huggingface
+    
+    # --- YOUR EXISTING COMMAND (Unchanged) ---
+    command: >
+      --model /models/m-i-v0.3-4bit-nf4-grc-v1.0
+      --host 0.0.0.0
+      --port 8000
+      --quantization bitsandbytes
+      --dtype float16
+      --gpu-memory-utilization 0.62
+      --max-model-len 2048
+      --max-num-batched-tokens 2048
+      --max-num-seqs 1
+      --no-enable-prefix-caching
+      --kv-cache-memory-bytes 268435456
+      --enforce-eager
+      
+    # Environment variable for the API key (used by Open WebUI for authentication)
+    environment:
+      - OPENAI_API_KEY=my-local-vllm-key # 🚨 You must set this key here!
+      - VLLM_DEFAULT_TEMPERATURE=0.7
+      - VLLM_DEFAULT_TOP_P=0.9
+      - VLLM_DEFAULT_TOP_K=50
+
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              count: all
+    restart: unless-stopped # Ensure it restarts if it crashes
+    
+  # -------------------------------------------------------------------
+  # === 2. Open WebUI Frontend (NEW) ===
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    ports:
+      - "3000:8080" # Access the UI on http://localhost:3000
+    volumes:
+      - open-webui-data:/app/backend/data # For persistent user data and settings
+    environment:
+      # CRITICAL: Point the Open WebUI (OpenAI client) to the vLLM service
+      # 'vllm' is the service name, '8000' is the internal port, '/v1' is the API path
+      - OPENAI_API_BASE_URL=http://vllm:8000/v1 
+      
+      # Use the same key set in the vllm service for local authentication
+      - OPENAI_API_KEY=my-local-vllm-key 
+      
+      - ENABLE_OLLAMA_API=false # Disable Ollama API since you're using vLLM
+      - WEBUI_SECRET_KEY=a-random-secret-for-webui # Mandatory: Set a unique secret key
+      
+    depends_on:
+      - vllm # Ensures vLLM is running before Open WebUI tries to connect
+    restart: always
+
+volumes:
+  vllm_cache:
+  open-webui-data: # Define the new volume for Open WebUI

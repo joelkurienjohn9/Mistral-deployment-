@@ -1,0 +1,28 @@
+# =======================================
+# CORE MACHINE LEARNING LIBRARIES
+# =======================================
+torch==2.9.0
+transformers==4.57.1
+accelerate==1.10.1
+bitsandbytes==0.48.1
+sentencepiece==0.2.1
+
+# =======================================
+# MODEL WEIGHTS & STORAGE
+# =======================================
+safetensors==0.6.2
+protobuf==6.33.0
+huggingface_hub==0.35.3
+
+# =======================================
+# UTILITIES & SYSTEM SUPPORT
+# =======================================
+numpy==1.26.4
+pytz==2025.2
+python-dotenv==1.1.1
+
+# =======================================
+# Optional for API deployment (if needed later)
+# =======================================
+# fastapi==0.104.0
+# uvicorn==0.23.0

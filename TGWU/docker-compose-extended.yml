@@ -1,0 +1,114 @@
+version: '3.8'
+
+services:
+  # === 1. Extended vLLM Server (Custom Python Implementation) ===
+  vllm-extended:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    container_name: vllm-extended
+    ports:
+      - "8000:8000"
+    volumes:
+      # Mount model directory
+      - ../models:/models
+      # Mount cache for HuggingFace models
+      - vllm_cache:/root/.cache/huggingface
+      # Optional: Mount source code for development (comment out in production)
+      - ./vllm_server.py:/app/vllm_server.py
+      - ./function_calling.py:/app/function_calling.py
+      - ./image_caption.py:/app/image_caption.py
+    
+    environment:
+      # Model configuration
+      - MODEL_PATH=/models/m-i-v0.3-4bit-nf4-grc-v1.0
+      
+      # Server configuration
+      - HOST=0.0.0.0
+      - PORT=8000
+      - OPENAI_API_KEY=my-local-vllm-key
+      
+      # vLLM defaults (can be overridden)
+      - VLLM_DEFAULT_TEMPERATURE=0.7
+      - VLLM_DEFAULT_TOP_P=0.9
+      - VLLM_DEFAULT_TOP_K=50
+      
+      # Feature flags
+      - ENABLE_FUNCTION_CALLING=true
+      - ENABLE_IMAGE_CAPTIONING=true
+      
+      # Image captioning model (optional, defaults to Florence-2-base)
+      - IMAGE_CAPTION_MODEL=microsoft/Florence-2-base
+      # Alternative: Salesforce/blip-image-captioning-base (lighter)
+      
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              capabilities: [gpu]
+              count: all
+    
+    restart: unless-stopped
+    
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+  
+  # -------------------------------------------------------------------
+  # === 2. Open WebUI Frontend ===
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui-extended
+    ports:
+      - "3000:8080"
+    volumes:
+      - open-webui-data:/app/backend/data
+    
+    environment:
+      # Point to extended vLLM service
+      - OPENAI_API_BASE_URL=http://vllm-extended:8000/v1
+      - OPENAI_API_KEY=my-local-vllm-key
+      
+      # Disable Ollama since we're using vLLM
+      - ENABLE_OLLAMA_API=false
+      
+      # WebUI configuration
+      - WEBUI_SECRET_KEY=a-random-secret-for-webui-extended
+      
+      # Enable features
+      - ENABLE_IMAGE_GENERATION=false
+      - ENABLE_COMMUNITY_SHARING=false
+      
+    depends_on:
+      vllm-extended:
+        condition: service_healthy
+    
+    restart: always
+
+  # -------------------------------------------------------------------
+  # === 3. Optional: Function Execution Sandbox (Future Enhancement) ===
+  # Uncomment this if you want to add a sandboxed environment for executing functions
+  #
+  # function-executor:
+  #   image: python:3.10-slim
+  #   container_name: function-executor
+  #   volumes:
+  #     - ./functions:/functions
+  #   command: python /functions/executor.py
+  #   restart: unless-stopped
+
+volumes:
+  vllm_cache:
+    driver: local
+  open-webui-data:
+    driver: local
+
+networks:
+  default:
+    name: vllm-extended-network
+
+

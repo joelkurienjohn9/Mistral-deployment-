@@ -1,0 +1,8 @@
+# Note: PyTorch with CUDA is automatically installed by the script
+transformers>=4.38.0
+pillow>=10.0.0
+accelerate>=0.25.0
+safetensors>=0.4.0
+einops>=0.7.0
+timm>=0.9.0
+
